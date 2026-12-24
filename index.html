@@ -1,0 +1,1263 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CV &amp; ATS Studio — أداة عمل السيرة الذاتية</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --background: #f8fafc;
+      --content: #f8fafc;
+      --card: #ffffff;
+      --sidebar: #f1f5f9;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #f1f5f9;
+      --secondary-foreground: #0f172a;
+      --accent: #dbeafe;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    }
+
+    /* Keep CV paper always crisp white with dark ink for real PDF/ATS output */
+    .cv-paper {
+      background: #ffffff;
+      color: #111827;
+      font-family: Arial, "Segoe UI", Tahoma, sans-serif;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+      line-height: 1.45;
+    }
+    .cv-paper h1, .cv-paper h2, .cv-paper h3, .cv-paper p, .cv-paper li, .cv-paper span {
+      color: #111827;
+    }
+    .cv-muted { color: #4b5563 !important; }
+    .cv-accent { color: #1d4ed8 !important; }
+    .cv-border { border-color: #111827 !important; }
+    .cv-modern-border { border-color: #1d4ed8 !important; }
+    .cv-modern-bg { background: #eff6ff !important; }
+    .cv-chip {
+      background: #f3f4f6;
+      color: #111827 !important;
+      border: 1px solid #d1d5db;
+    }
+
+    @media print {
+      @page {
+        size: A4;
+        margin: 12mm;
+      }
+      body {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-area {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+      }
+      .cv-paper {
+        box-shadow: none !important;
+        border: none !important;
+        padding: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        min-height: auto !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="max-w-7xl mx-auto p-3 sm:p-5 space-y-4">
+
+    <!-- Header -->
+    <header class="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h1 class="text-lg font-bold tracking-tight">CV &amp; ATS Studio</h1>
+          <span class="text-xs px-2 py-0.5 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">ورك فلو الواتساب</span>
+        </div>
+        <p class="text-xs text-[var(--muted-foreground)] mt-1">
+          ارمي محادثة الواتساب أو الـ CV القديم ← طلّع برومبت AI أو استخرج البيانات ← صدّر PDF نضيف متوافق مع الـ ATS
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="btn-load-demo" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 transition cursor-pointer">
+          جرّب بمثال جاهز
+        </button>
+        <button id="btn-export-json" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] transition cursor-pointer">
+          حفظ JSON
+        </button>
+        <button id="btn-import-json-trigger" type="button" class="text-xs px-3 py-1.5 rounded-lg border border-[var(--border)] hover:bg-[var(--secondary)] transition cursor-pointer">
+          فتح JSON
+        </button>
+        <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+        <button id="btn-print-pdf" type="button" class="text-xs font-semibold px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+          طباعة / حفظ PDF
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Toast -->
+    <div id="toast" class="no-print hidden fixed bottom-4 left-4 z-50 px-4 py-2 rounded-lg text-xs font-medium bg-[var(--card)] text-[var(--foreground)] border border-[var(--primary)] shadow-lg"></div>
+
+    <!-- Tabs -->
+    <nav class="no-print flex items-center gap-2 overflow-x-auto whitespace-nowrap pb-1 border-b border-[var(--border)]">
+      <button data-tab="intake" class="tab-btn text-xs font-semibold px-4 py-2 rounded-t-lg border-b-2 transition cursor-pointer">
+        1. محادثة الواتساب وبرومبت الـ AI
+      </button>
+      <button data-tab="builder" class="tab-btn text-xs font-semibold px-4 py-2 rounded-t-lg border-b-2 transition cursor-pointer">
+        2. المحرر ومعاينة الـ CV
+      </button>
+      <button data-tab="ats" class="tab-btn text-xs font-semibold px-4 py-2 rounded-t-lg border-b-2 transition cursor-pointer">
+        3. فحص الـ ATS والمراجعة
+      </button>
+    </nav>
+
+    <!-- TAB 1: INTAKE & AI PROMPT -->
+    <section id="tab-intake" class="no-print space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+
+        <!-- Left: Raw WhatsApp + JD -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3 min-w-0">
+          <div class="flex items-center justify-between gap-2 flex-wrap">
+            <h2 class="text-sm font-bold">بيانات العميل (واتساب / CV قديم)</h2>
+            <button id="btn-clear-raw" type="button" class="text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer">
+              مسح
+            </button>
+          </div>
+          <textarea id="raw-input" rows="10" placeholder="الصق هنا محادثة الواتساب أو نص الـ CV القديم للعميل..." class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder-[var(--placeholder)] p-3 text-xs leading-relaxed focus:outline-none focus:border-[var(--primary)]"></textarea>
+
+          <div class="space-y-1.5">
+            <label for="jd-input" class="block text-xs font-semibold">الوصف الوظيفي المستهدف / Job Description <span class="text-[var(--muted-foreground)] font-normal">(اختياري لكن مهم للـ ATS)</span></label>
+            <textarea id="jd-input" rows="4" placeholder="الصق هنا إعلان الوظيفة عشان نستخرج الكلمات المفتاحية ونطابقها..." class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder-[var(--placeholder)] p-3 text-xs leading-relaxed focus:outline-none focus:border-[var(--primary)]"></textarea>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button id="btn-parse-raw" type="button" class="text-xs font-semibold px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+              استخراج البيانات للمحرر ←
+            </button>
+            <button id="btn-copy-prompt" type="button" class="text-xs font-semibold px-3.5 py-2 rounded-lg border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--secondary)] transition cursor-pointer">
+              نسخ برومبت AI جاهز
+            </button>
+          </div>
+          <p class="text-xs text-[var(--muted-foreground)]">
+            💡 لو البيانات مش مرتبة، اضغط <strong>"نسخ برومبت AI جاهز"</strong>، الصقه في ChatGPT أو Claude أو Gemini، وخد الـ JSON اللي هيطلعلك والصقه في المربع اللي قصادك عشان يملا الـ CV أوتوماتيك!
+          </p>
+        </div>
+
+        <!-- Right: WhatsApp Template + Import AI JSON -->
+        <div class="space-y-4 min-w-0">
+
+          <!-- AI JSON Import -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-3">
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <h2 class="text-sm font-bold">استيراد نتيجة الـ AI (JSON)</h2>
+              <div class="flex items-center gap-2 text-xs">
+                <label class="text-[var(--muted-foreground)]">نوع الـ CV:</label>
+                <select id="prompt-style" class="rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2 py-1 text-xs">
+                  <option value="ats">ATS قياسي</option>
+                  <option value="modern">عصري / Modern</option>
+                </select>
+                <select id="prompt-lang" class="rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] px-2 py-1 text-xs">
+                  <option value="en">English</option>
+                  <option value="ar">العربية</option>
+                </select>
+              </div>
+            </div>
+            <textarea id="ai-json-input" rows="6" dir="ltr" placeholder='الصق هنا رد الـ AI بصيغة JSON (مثلاً: { "name": "...", "summary": "...", ... })' class="w-full font-mono rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] placeholder-[var(--placeholder)] p-3 text-xs leading-relaxed focus:outline-none focus:border-[var(--primary)]"></textarea>
+            <button id="btn-apply-ai-json" type="button" class="text-xs font-semibold px-3.5 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer">
+              تعبئة الـ CV من رد الـ AI
+            </button>
+          </div>
+
+          <!-- WhatsApp Intake Message -->
+          <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <h2 class="text-sm font-bold">رسالة واتساب جاهزة لتجميع بيانات العميل</h2>
+              <button id="btn-copy-wa" type="button" class="text-xs px-2.5 py-1 rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90 cursor-pointer">
+                نسخ الرسالة
+              </button>
+            </div>
+            <pre id="wa-template" class="whitespace-pre-wrap text-xs leading-relaxed rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] p-3 font-sans">أهلاً بحضرتك 🌟 عشان نجهزلك CV احترافي ومتوافق مع أنظمة الـ ATS في أسرع وقت، ابعتلي البيانات دي أو ابعت الـ CV القديم لو موجود:
+
+1) الاسم الكامل (بالعربي أو الإنجليزي):
+2) المسمى الوظيفي المطلوب (Target Job Title):
+3) رقم التليفون / الإيميل / المدينة / رابط LinkedIn:
+4) نبذة سريعة عنك (عدد سنين الخبرة والمجال):
+5) الخبرات السابقة (اسم الشركة + المسمى + من/إلى + أهم المهام والإنجازات بأرقام لو متاحة):
+6) المؤهل الدراسي (الجامعة + التخصص + سنة التخرج + التقدير لو كويس):
+7) أهم المهارات والبرامج والشهادات والكورسات:
+8) اللغات ومستواك فيها:
+9) نوع الـ CV المطلوب: (ATS قياسي / عصري Modern) واللغة (إنجليزي / عربي):
+10) رابط أو نص إعلان الوظيفة المستهدفة (اختياري لكن بيفرق جدًا في الـ ATS):</pre>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: BUILDER & LIVE PREVIEW -->
+    <section id="tab-builder" class="hidden space-y-4">
+
+      <!-- Toolbar -->
+      <div class="no-print flex flex-wrap items-center justify-between gap-3 bg-[var(--card)] border border-[var(--border)] rounded-xl p-3">
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex items-center gap-1.5 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">القالب:</span>
+            <button data-template="ats" class="tpl-btn px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer">ATS عمود واحد</button>
+            <button data-template="modern" class="tpl-btn px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer">Modern عصري</button>
+          </div>
+          <div class="flex items-center gap-1.5 text-xs">
+            <span class="text-[var(--muted-foreground)] font-medium">اللغة والاتجاه:</span>
+            <button data-lang="en" class="lang-btn px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer">English (LTR)</button>
+            <button data-lang="ar" class="lang-btn px-3 py-1.5 rounded-lg border text-xs font-semibold cursor-pointer">العربية (RTL)</button>
+          </div>
+        </div>
+        <div class="text-xs text-[var(--muted-foreground)]">
+          ATS Score: <strong id="mini-ats-score" class="text-[var(--foreground)] font-mono">--/100</strong>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+        <!-- Editor Form -->
+        <div class="no-print xl:col-span-5 bg-[var(--card)] border border-[var(--border)] rounded-xl p-4 space-y-4 min-w-0">
+          <h2 class="text-sm font-bold border-b border-[var(--border)] pb-2">تعديل بيانات السيرة الذاتية</h2>
+
+          <!-- Personal -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div class="sm:col-span-2">
+              <label class="block text-[var(--muted-foreground)] mb-1">الاسم الكامل</label>
+              <input id="f-name" type="text" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs" />
+            </div>
+            <div class="sm:col-span-2">
+              <label class="block text-[var(--muted-foreground)] mb-1">المسمى الوظيفي (Headline / Target Role)</label>
+              <input id="f-title" type="text" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">الإيميل</label>
+              <input id="f-email" type="text" dir="ltr" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">التليفون</label>
+              <input id="f-phone" type="text" dir="ltr" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">المدينة / البلد</label>
+              <input id="f-location" type="text" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs" />
+            </div>
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">LinkedIn / Portfolio</label>
+              <input id="f-linkedin" type="text" dir="ltr" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] px-2.5 py-1.5 text-xs" />
+            </div>
+          </div>
+
+          <!-- Summary -->
+          <div class="text-xs space-y-1">
+            <label class="block text-[var(--muted-foreground)]">الملخص المهني (Professional Summary)</label>
+            <textarea id="f-summary" rows="3" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 text-xs leading-relaxed"></textarea>
+          </div>
+
+          <!-- Experience -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold">الخبرات العملية (Experience)</h3>
+              <button id="btn-add-exp" type="button" class="text-xs px-2.5 py-1 rounded border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--secondary)] cursor-pointer">
+                + إضافة خبرة
+              </button>
+            </div>
+            <div id="exp-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Education -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold">التعليم (Education)</h3>
+              <button id="btn-add-edu" type="button" class="text-xs px-2.5 py-1 rounded border border-[var(--primary)] text-[var(--primary)] hover:bg-[var(--secondary)] cursor-pointer">
+                + إضافة مؤهل
+              </button>
+            </div>
+            <div id="edu-list" class="space-y-2.5"></div>
+          </div>
+
+          <!-- Skills -->
+          <div class="text-xs space-y-1">
+            <label class="block text-[var(--muted-foreground)]">المهارات (افصل بينها بفاصلة ` , `)</label>
+            <textarea id="f-skills" rows="2" placeholder="Excel, SQL, Power BI, Financial Analysis, ..." class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 text-xs"></textarea>
+          </div>
+
+          <!-- Certifications & Languages -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">الشهادات / الكورسات (سطر لكل شهادة)</label>
+              <textarea id="f-certs" rows="2" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 text-xs"></textarea>
+            </div>
+            <div>
+              <label class="block text-[var(--muted-foreground)] mb-1">اللغات (سطر لكل لغة)</label>
+              <textarea id="f-langs" rows="2" class="w-full rounded-lg border border-[var(--border)] bg-[var(--background)] p-2 text-xs"></textarea>
+            </div>
+          </div>
+        </div>
+
+        <!-- Live A4 Preview -->
+        <div id="print-area" class="xl:col-span-7 min-w-0 overflow-x-auto">
+          <div id="cv-preview" class="cv-paper rounded-lg p-7 sm:p-9 mx-auto max-w-[794px] min-h-[1000px]">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 3: ATS CHECKER & QC -->
+    <section id="tab-ats" class="no-print hidden space-y-4">
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+
+        <!-- Score Card -->
+        <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 flex flex-col justify-between gap-3">
+          <div>
+            <h2 class="text-sm font-bold">تقييم جاهزية الـ ATS</h2>
+            <p class="text-xs text-[var(--muted-foreground)] mt-1">فحص فوري لجودة البيانات، أسلوب الإنجازات، وتطابق الكلمات المفتاحية</p>
+          </div>
+          <div class="flex items-end gap-2">
+            <span id="ats-score-num" class="text-4xl font-bold font-mono tabular-nums">0</span>
+            <span class="text-sm text-[var(--muted-foreground)] mb-1">/ 100</span>
+          </div>
+          <div class="w-full h-2.5 rounded-full bg-[var(--secondary)] overflow-hidden">
+            <div id="ats-score-bar" class="h-full rounded-full transition-all duration-300" style="width: 0%; background: var(--primary);"></div>
+          </div>
+          <p id="ats-score-label" class="text-xs font-medium text-[var(--muted-foreground)]"></p>
+        </div>
+
+        <!-- Checks Breakdown -->
+        <div class="lg:col-span-2 bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+          <h2 class="text-sm font-bold">تفاصيل الفحص والتوصيات</h2>
+          <div id="ats-checks-list" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs"></div>
+        </div>
+      </div>
+
+      <!-- Keyword Match -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div>
+            <h2 class="text-sm font-bold">مطابقة الكلمات المفتاحية مع إعلان الوظيفة (JD)</h2>
+            <p class="text-xs text-[var(--muted-foreground)]">بتقارن تلقائيًا مع الإعلان اللي لصقته في التبويب الأول</p>
+          </div>
+          <span id="jd-match-pct" class="text-xs font-mono font-semibold px-2.5 py-1 rounded-full bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]"></span>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+          <div class="space-y-2">
+            <div class="font-semibold" style="color: var(--success);">✓ كلمات موجودة في الـ CV</div>
+            <div id="kw-matched" class="flex flex-wrap gap-1.5"></div>
+          </div>
+          <div class="space-y-2">
+            <div class="font-semibold" style="color: var(--warning);">! كلمات ناقصة (حاول تضيفها لو عند العميل)</div>
+            <div id="kw-missing" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pre-delivery Checklist -->
+      <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl p-5 space-y-2.5 text-xs">
+        <h2 class="text-sm font-bold">قائمة مراجعة سريعة قبل التسليم للعميل</h2>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" class="accent-[var(--primary)]" />
+          <span>مراجعة الاسم ورقم التليفون والإيميل ورابط LinkedIn.</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" class="accent-[var(--primary)]" />
+          <span>التواريخ مرتبة من الأحدث للأقدم بدون فجوات غريبة أو أخطاء.</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" class="accent-[var(--primary)]" />
+          <span>مفيش أخطاء إملائية أو جمل طويلة ومكررة.</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" class="accent-[var(--primary)]" />
+          <span>بعد تصدير PDF: جرّبت تعمل `Ctrl+A` و `Ctrl+C` وتلصق النص في Notepad وطلع مقروء ومرتب (اختبار ATS).</span>
+        </label>
+      </div>
+    </section>
+
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'cv_ats_studio_v1';
+
+    const DEFAULT_STATE = {
+      template: 'ats',
+      lang: 'en',
+      jd: '',
+      raw: '',
+      data: {
+        name: '',
+        title: '',
+        email: '',
+        phone: '',
+        location: '',
+        linkedin: '',
+        summary: '',
+        experience: [],
+        education: [],
+        skills: [],
+        certifications: [],
+        languages: []
+      }
+    };
+
+    const DEMO_CLIENT = {
+      template: 'ats',
+      lang: 'en',
+      raw: `الاسم: Omar Hassan
+المسمى: Senior Performance Marketer
+موبايل: +20 100 555 0198
+ايميل: omar.hassan@example.com
+المكان: Cairo, Egypt
+لينكدإن: linkedin.com/in/omar-hassan-mkt
+
+مسؤول تسويق رقمي بخبرة 5 سنين في ادارة الحملات الممولة Meta Ads و Google Ads وزيادة المبيعات للتجارة الإلكترونية.
+
+الخبرات:
+- Growth Lead | NileCart | 2023 - Present
+Managed $120K+ monthly ad spend across Meta, Google Ads, and TikTok, increasing ROAS from 2.4x to 4.1x.
+Built conversion tracking and GA4 dashboards that reduced cost per acquisition (CPA) by 28%.
+Led a team of 4 media buyers and scaled revenue by 65% YoY.
+
+- Paid Media Specialist | Delta Digital | 2020 - 2023
+Executed 40+ A/B testing experiments across landing pages and ad creatives, boosting CTR by 34%.
+Optimized SEO and Google Search campaigns for 12 e-commerce clients in Egypt and GCC.
+
+التعليم:
+B.Sc. in Business Administration — Cairo University (2019)
+
+المهارات: Meta Ads, Google Ads, TikTok Ads, GA4, Google Tag Manager, Conversion Rate Optimization, A/B Testing, SQL, Excel, SEO, Budget Management
+الشهادات: Google Ads Search Certification | Meta Certified Media Buying Professional
+اللغات: Arabic (Native), English (Fluent)`,
+      jd: `We are looking for a Senior Performance Marketing Manager with strong experience in Google Ads, Meta Ads, TikTok Ads, GA4, Conversion Rate Optimization (CRO), A/B Testing, ROAS optimization, CPA reduction, SQL analytics, Email Marketing, and HubSpot CRM. Experience managing large monthly ad spend in e-commerce across MENA is a plus.`,
+      data: {
+        name: 'Omar Hassan',
+        title: 'Senior Performance Marketer',
+        email: 'omar.hassan@example.com',
+        phone: '+20 100 555 0198',
+        location: 'Cairo, Egypt',
+        linkedin: 'linkedin.com/in/omar-hassan-mkt',
+        summary: 'Results-driven Performance Marketer with 5+ years of experience scaling e-commerce brands across Egypt and GCC. Proven track record managing $120K+ monthly ad budgets, improving ROAS, reducing CPA, and leading cross-functional media buying teams.',
+        experience: [
+          {
+            role: 'Growth Lead',
+            company: 'NileCart',
+            dates: '2023 - Present',
+            bullets: [
+              'Managed $120K+ monthly ad spend across Meta, Google Ads, and TikTok, increasing ROAS from 2.4x to 4.1x.',
+              'Built conversion tracking and GA4 dashboards that reduced cost per acquisition (CPA) by 28%.',
+              'Led a team of 4 media buyers and scaled annual e-commerce revenue by 65% YoY.'
+            ]
+          },
+          {
+            role: 'Paid Media Specialist',
+            company: 'Delta Digital',
+            dates: '2020 - 2023',
+            bullets: [
+              'Executed 40+ A/B testing experiments across landing pages and creatives, boosting CTR by 34%.',
+              'Optimized Google Search and SEO campaigns for 12 e-commerce clients across MENA.'
+            ]
+          }
+        ],
+        education: [
+          {
+            degree: 'B.Sc. in Business Administration',
+            school: 'Cairo University',
+            dates: '2019'
+          }
+        ],
+        skills: ['Meta Ads', 'Google Ads', 'TikTok Ads', 'GA4', 'Google Tag Manager', 'Conversion Rate Optimization', 'A/B Testing', 'SQL', 'Excel', 'SEO', 'Budget Management'],
+        certifications: ['Google Ads Search Certification', 'Meta Certified Media Buying Professional'],
+        languages: ['Arabic (Native)', 'English (Fluent)']
+      }
+    };
+
+    let state = loadState();
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return Object.assign({}, DEFAULT_STATE, JSON.parse(saved));
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // --- TABS ---
+    function switchTab(tabName) {
+      document.querySelectorAll('[id^="tab-"]').forEach(s => s.classList.add('hidden'));
+      document.getElementById('tab-' + tabName).classList.remove('hidden');
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === tabName;
+        btn.style.borderColor = active ? 'var(--primary)' : 'transparent';
+        btn.style.color = active ? 'var(--primary)' : 'var(--muted-foreground)';
+        btn.style.background = active ? 'var(--card)' : 'transparent';
+      });
+      if (tabName === 'ats') renderATS();
+      if (tabName === 'builder') renderPreview();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    // --- SIMPLE SMART PARSER ---
+    function parseRawText(raw) {
+      const text = raw.replace(/\r/g, '').trim();
+      if (!text) return null;
+      const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+
+      const emailMatch = text.match(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/);
+      const phoneMatch = text.match(/(\+?\d[\d\s\-()]{8,16}\d)/);
+      const linkedinMatch = text.match(/(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[A-Za-z0-9\-_%]+/i);
+
+      let name = '';
+      let title = '';
+      let location = '';
+      let summary = '';
+      const skills = [];
+      const certs = [];
+      const langs = [];
+      const experience = [];
+      const education = [];
+
+      let section = 'header';
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        const lower = line.toLowerCase();
+
+        // Key-value prefixes (AR / EN)
+        if (/^(الاسم|name)\s*[:：]/i.test(line)) {
+          name = line.replace(/^(الاسم|name)\s*[:：]\s*/i, '').trim();
+          continue;
+        }
+        if (/^(المسمى|الوظيفة|title|role|headline)\s*[:：]/i.test(line)) {
+          title = line.replace(/^(المسمى|الوظيفة|title|role|headline)\s*[:：]\s*/i, '').trim();
+          continue;
+        }
+        if (/^(المكان|المدينة|العنوان|location|city)\s*[:：]/i.test(line)) {
+          location = line.replace(/^(المكان|المدينة|العنوان|location|city)\s*[:：]\s*/i, '').trim();
+          continue;
+        }
+        if (/^(المهارات|skills)\s*[:：]/i.test(line)) {
+          const rest = line.replace(/^(المهارات|skills)\s*[:：]\s*/i, '').trim();
+          rest.split(/[,،|]/).map(s => s.trim()).filter(Boolean).forEach(s => skills.push(s));
+          section = 'skills';
+          continue;
+        }
+        if (/^(الشهادات|الكورسات|certifications?|courses?)\s*[:：]/i.test(line)) {
+          const rest = line.replace(/^(الشهادات|الكورسات|certifications?|courses?)\s*[:：]\s*/i, '').trim();
+          rest.split(/[|،,]/).map(s => s.trim()).filter(Boolean).forEach(s => certs.push(s));
+          section = 'certs';
+          continue;
+        }
+        if (/^(اللغات|languages?)\s*[:：]/i.test(line)) {
+          const rest = line.replace(/^(اللغات|languages?)\s*[:：]\s*/i, '').trim();
+          rest.split(/[,،|]/).map(s => s.trim()).filter(Boolean).forEach(s => langs.push(s));
+          section = 'langs';
+          continue;
+        }
+
+        // Section headers
+        if (/^(الخبرات|الخبرة|work experience|experience)[:：]?$/i.test(line)) { section = 'exp'; continue; }
+        if (/^(التعليم|المؤهل|education)[:：]?$/i.test(line)) { section = 'edu'; continue; }
+        if (/^(المهارات|skills)[:：]?$/i.test(line)) { section = 'skills'; continue; }
+        if (/^(الشهادات|certifications?)[:：]?$/i.test(line)) { section = 'certs'; continue; }
+        if (/^(اللغات|languages?)[:：]?$/i.test(line)) { section = 'langs'; continue; }
+        if (/^(نبذة|ملخص|summary|about)[:：]?$/i.test(line)) { section = 'summary'; continue; }
+
+        if (section === 'exp') {
+          if (line.startsWith('-') && line.includes('|')) {
+            const parts = line.replace(/^-\s*/, '').split('|').map(p => p.trim());
+            experience.push({ role: parts[0] || '', company: parts[1] || '', dates: parts[2] || '', bullets: [] });
+          } else if (experience.length > 0) {
+            experience[experience.length - 1].bullets.push(line.replace(/^[-•*]\s*/, ''));
+          } else {
+            experience.push({ role: line, company: '', dates: '', bullets: [] });
+          }
+        } else if (section === 'edu') {
+          const clean = line.replace(/^[-•*]\s*/, '');
+          const parts = clean.split(/[—\-|]/).map(p => p.trim());
+          education.push({ degree: parts[0] || clean, school: parts[1] || '', dates: (clean.match(/\b(19|20)\d{2}\b/) || [''])[0] });
+        } else if (section === 'skills') {
+          line.split(/[,،|]/).map(s => s.trim()).filter(Boolean).forEach(s => skills.push(s));
+        } else if (section === 'certs') {
+          certs.push(line.replace(/^[-•*]\s*/, ''));
+        } else if (section === 'langs') {
+          langs.push(line.replace(/^[-•*]\s*/, ''));
+        } else if (section === 'summary') {
+          summary += (summary ? ' ' : '') + line;
+        } else {
+          if (!name && line.length < 45 && !line.includes('@') && !/\d{5}/.test(line) && !/^(موبايل|ايميل|لينكدإن|phone|email)/i.test(line)) {
+            name = line;
+          } else if (line.length > 35 && !/^(موبايل|ايميل|لينكدإن|phone|email|http)/i.test(lower)) {
+            summary += (summary ? ' ' : '') + line;
+          }
+        }
+      }
+
+      return {
+        name: name || state.data.name,
+        title: title || state.data.title,
+        email: emailMatch ? emailMatch[0] : state.data.email,
+        phone: phoneMatch ? phoneMatch[1].trim() : state.data.phone,
+        location: location || state.data.location,
+        linkedin: linkedinMatch ? linkedinMatch[0] : state.data.linkedin,
+        summary: summary || state.data.summary,
+        experience: experience.length ? experience : state.data.experience,
+        education: education.length ? education : state.data.education,
+        skills: skills.length ? Array.from(new Set(skills)) : state.data.skills,
+        certifications: certs.length ? certs : state.data.certifications,
+        languages: langs.length ? langs : state.data.languages
+      };
+    }
+
+    // --- BUILD AI PROMPT ---
+    function buildAIPrompt() {
+      const style = document.getElementById('prompt-style').value;
+      const lang = document.getElementById('prompt-lang').value;
+      const raw = document.getElementById('raw-input').value.trim();
+      const jd = document.getElementById('jd-input').value.trim();
+
+      return `You are an expert Certified Professional Resume Writer (CPRW) and ATS optimization specialist.
+
+Task:
+Convert the messy client WhatsApp conversation / old CV below into a clean, impactful, ${style === 'ats' ? 'ATS-friendly single-column' : 'modern professional'} CV written in ${lang === 'ar' ? 'professional Arabic' : 'concise, strong English'}.
+
+Rules:
+1. Never invent fake employers, degrees, or numbers. Only polish and quantify when numbers exist in the input.
+2. Start every experience bullet with a strong action verb. Focus on impact and achievements (STAR / XYZ style).
+3. Naturally integrate relevant keywords from the Target Job Description (if provided).
+4. Return ONLY valid JSON (no markdown explanation outside the JSON) matching this exact schema:
+
+{
+  "name": "",
+  "title": "",
+  "email": "",
+  "phone": "",
+  "location": "",
+  "linkedin": "",
+  "summary": "2-3 crisp lines tailored to the target role",
+  "experience": [
+    {
+      "role": "",
+      "company": "",
+      "dates": "",
+      "bullets": ["", ""]
+    }
+  ],
+  "education": [
+    {
+      "degree": "",
+      "school": "",
+      "dates": ""
+    }
+  ],
+  "skills": ["Skill 1", "Skill 2"],
+  "certifications": ["Cert 1"],
+  "languages": ["Language (Level)"]
+}
+
+--- CLIENT DATA (WhatsApp / Old CV) ---
+${raw || '[Paste client WhatsApp chat or old CV here]'}
+
+--- TARGET JOB DESCRIPTION (Optional) ---
+${jd || '[None provided]'}`;
+    }
+
+    // --- FORM SYNC ---
+    function syncFormFromState() {
+      const d = state.data;
+      document.getElementById('raw-input').value = state.raw || '';
+      document.getElementById('jd-input').value = state.jd || '';
+      document.getElementById('f-name').value = d.name || '';
+      document.getElementById('f-title').value = d.title || '';
+      document.getElementById('f-email').value = d.email || '';
+      document.getElementById('f-phone').value = d.phone || '';
+      document.getElementById('f-location').value = d.location || '';
+      document.getElementById('f-linkedin').value = d.linkedin || '';
+      document.getElementById('f-summary').value = d.summary || '';
+      document.getElementById('f-skills').value = (d.skills || []).join(', ');
+      document.getElementById('f-certs').value = (d.certifications || []).join('\n');
+      document.getElementById('f-langs').value = (d.languages || []).join('\n');
+
+      renderExpEditor();
+      renderEduEditor();
+      updateToolbarButtons();
+      renderPreview();
+      renderATS();
+    }
+
+    function updateToolbarButtons() {
+      document.querySelectorAll('.tpl-btn').forEach(b => {
+        const active = b.dataset.template === state.template;
+        b.style.background = active ? 'var(--primary)' : 'transparent';
+        b.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+        b.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+      });
+      document.querySelectorAll('.lang-btn').forEach(b => {
+        const active = b.dataset.lang === state.lang;
+        b.style.background = active ? 'var(--primary)' : 'transparent';
+        b.style.color = active ? 'var(--primary-foreground)' : 'var(--foreground)';
+        b.style.borderColor = active ? 'var(--primary)' : 'var(--border)';
+      });
+    }
+
+    function renderExpEditor() {
+      const container = document.getElementById('exp-list');
+      container.innerHTML = '';
+      (state.data.experience || []).forEach((exp, idx) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-2 text-xs';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-[var(--muted-foreground)]">خبرة #${idx + 1}</span>
+            <button type="button" data-del-exp="${idx}" class="text-xs cursor-pointer" style="color: var(--error);">حذف</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+            <input data-exp="${idx}" data-field="role" placeholder="المسمى الوظيفي" value="${escapeHtml(exp.role)}" class="rounded border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs" />
+            <input data-exp="${idx}" data-field="company" placeholder="الشركة" value="${escapeHtml(exp.company)}" class="rounded border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs" />
+            <input data-exp="${idx}" data-field="dates" placeholder="2022 - Present" value="${escapeHtml(exp.dates)}" class="sm:col-span-2 rounded border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs" />
+          </div>
+          <textarea data-exp="${idx}" data-field="bullets" rows="3" placeholder="إنجاز أو مهمة في كل سطر..." class="w-full rounded border border-[var(--border)] bg-[var(--card)] p-2 text-xs leading-relaxed">${escapeHtml((exp.bullets || []).join('\n'))}</textarea>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('[data-del-exp]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.data.experience.splice(Number(btn.dataset.delExp), 1);
+          saveState();
+          renderExpEditor();
+          renderPreview();
+          renderATS();
+        });
+      });
+
+      container.querySelectorAll('[data-exp]').forEach(el => {
+        el.addEventListener('input', () => {
+          const idx = Number(el.dataset.exp);
+          const field = el.dataset.field;
+          if (field === 'bullets') {
+            state.data.experience[idx].bullets = el.value.split('\n').map(s => s.trim()).filter(Boolean);
+          } else {
+            state.data.experience[idx][field] = el.value;
+          }
+          saveState();
+          renderPreview();
+          renderATS();
+        });
+      });
+    }
+
+    function renderEduEditor() {
+      const container = document.getElementById('edu-list');
+      container.innerHTML = '';
+      (state.data.education || []).forEach((edu, idx) => {
+        const card = document.createElement('div');
+        card.className = 'rounded-lg border border-[var(--border)] bg-[var(--background)] p-2.5 space-y-2 text-xs';
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-semibold text-[var(--muted-foreground)]">مؤهل #${idx + 1}</span>
+            <button type="button" data-del-edu="${idx}" class="text-xs cursor-pointer" style="color: var(--error);">حذف</button>
+          </div>
+          <input data-edu="${idx}" data-field="degree" placeholder="الدرجة / التخصص" value="${escapeHtml(edu.degree)}" class="w-full rounded border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs" />
+          <div class="grid grid-cols-3 gap-2">
+            <input data-edu="${idx}" data-field="school" placeholder="الجامعة" value="${escapeHtml(edu.school)}" class="col-span-2 rounded border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs" />
+            <input data-edu="${idx}" data-field="dates" placeholder="السنة" value="${escapeHtml(edu.dates)}" class="rounded border border-[var(--border)] bg-[var(--card)] px-2 py-1 text-xs" />
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      container.querySelectorAll('[data-del-edu]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.data.education.splice(Number(btn.dataset.delEdu), 1);
+          saveState();
+          renderEduEditor();
+          renderPreview();
+          renderATS();
+        });
+      });
+
+      container.querySelectorAll('[data-edu]').forEach(el => {
+        el.addEventListener('input', () => {
+          const idx = Number(el.dataset.edu);
+          state.data.education[idx][el.dataset.field] = el.value;
+          saveState();
+          renderPreview();
+          renderATS();
+        });
+      });
+    }
+
+    // --- CV PREVIEW RENDER ---
+    function renderPreview() {
+      const d = state.data;
+      const isAr = state.lang === 'ar';
+      const isModern = state.template === 'modern';
+      const preview = document.getElementById('cv-preview');
+
+      preview.setAttribute('dir', isAr ? 'rtl' : 'ltr');
+      preview.style.textAlign = isAr ? 'right' : 'left';
+
+      const labels = isAr
+        ? {
+            summary: 'الملخص المهني',
+            experience: 'الخبرات العملية',
+            education: 'التعليم',
+            skills: 'المهارات',
+            certs: 'الشهادات والكورسات',
+            langs: 'اللغات'
+          }
+        : {
+            summary: 'PROFESSIONAL SUMMARY',
+            experience: 'WORK EXPERIENCE',
+            education: 'EDUCATION',
+            skills: 'SKILLS',
+            certs: 'CERTIFICATIONS',
+            langs: 'LANGUAGES'
+          };
+
+      const contactItems = [d.location, d.phone, d.email, d.linkedin].filter(Boolean);
+      const secHeadingClass = isModern
+        ? 'text-xs font-bold tracking-wider uppercase cv-accent border-b-2 cv-modern-border pb-1 mb-2'
+        : 'text-xs font-bold tracking-wider uppercase border-b cv-border pb-0.5 mb-2';
+
+      const headerHtml = isModern
+        ? `
+          <div class="cv-modern-bg rounded-lg p-5 mb-5 border-s-4 cv-modern-border">
+            <h1 class="text-2xl font-bold tracking-tight">${escapeHtml(d.name || (isAr ? 'الاسم الكامل' : 'Full Name'))}</h1>
+            ${d.title ? `<p class="text-sm font-semibold cv-accent mt-0.5">${escapeHtml(d.title)}</p>` : ''}
+            ${contactItems.length ? `<div class="flex flex-wrap gap-x-3 gap-y-1 text-xs cv-muted mt-2">${contactItems.map(c => `<span>${escapeHtml(c)}</span>`).join('<span>•</span>')}</div>` : ''}
+          </div>
+        `
+        : `
+          <div class="text-center border-b-2 cv-border pb-3 mb-4">
+            <h1 class="text-2xl font-bold tracking-tight">${escapeHtml(d.name || (isAr ? 'الاسم الكامل' : 'Full Name'))}</h1>
+            ${d.title ? `<p class="text-sm font-medium cv-muted mt-0.5">${escapeHtml(d.title)}</p>` : ''}
+            ${contactItems.length ? `<p class="text-xs cv-muted mt-1.5">${contactItems.map(escapeHtml).join('  |  ')}</p>` : ''}
+          </div>
+        `;
+
+      const summaryHtml = d.summary ? `
+        <section class="mb-4">
+          <h2 class="${secHeadingClass}">${labels.summary}</h2>
+          <p class="text-xs leading-relaxed">${escapeHtml(d.summary)}</p>
+        </section>
+      ` : '';
+
+      const expHtml = (d.experience && d.experience.length) ? `
+        <section class="mb-4">
+          <h2 class="${secHeadingClass}">${labels.experience}</h2>
+          <div class="space-y-3">
+            ${d.experience.map(exp => `
+              <div>
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div class="text-xs font-bold">${escapeHtml(exp.role)}${exp.company ? ` <span class="font-normal cv-muted">— ${escapeHtml(exp.company)}</span>` : ''}</div>
+                  ${exp.dates ? `<div class="text-xs cv-muted font-medium">${escapeHtml(exp.dates)}</div>` : ''}
+                </div>
+                ${(exp.bullets && exp.bullets.length) ? `
+                  <ul class="mt-1 space-y-1 text-xs ${isAr ? 'pr-4' : 'pl-4'} list-disc">
+                    ${exp.bullets.map(b => `<li>${escapeHtml(b)}</li>`).join('')}
+                  </ul>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      ` : '';
+
+      const eduHtml = (d.education && d.education.length) ? `
+        <section class="mb-4">
+          <h2 class="${secHeadingClass}">${labels.education}</h2>
+          <div class="space-y-1.5">
+            ${d.education.map(edu => `
+              <div class="flex flex-wrap items-baseline justify-between gap-2 text-xs">
+                <div><strong>${escapeHtml(edu.degree)}</strong>${edu.school ? ` — <span class="cv-muted">${escapeHtml(edu.school)}</span>` : ''}</div>
+                ${edu.dates ? `<span class="cv-muted">${escapeHtml(edu.dates)}</span>` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </section>
+      ` : '';
+
+      const skillsHtml = (d.skills && d.skills.length) ? `
+        <section class="mb-4">
+          <h2 class="${secHeadingClass}">${labels.skills}</h2>
+          ${isModern
+            ? `<div class="flex flex-wrap gap-1.5">${d.skills.map(s => `<span class="cv-chip text-xs px-2 py-0.5 rounded">${escapeHtml(s)}</span>`).join('')}</div>`
+            : `<p class="text-xs leading-relaxed">${d.skills.map(escapeHtml).join(' • ')}</p>`
+          }
+        </section>
+      ` : '';
+
+      const certsHtml = (d.certifications && d.certifications.length) ? `
+        <section class="mb-4">
+          <h2 class="${secHeadingClass}">${labels.certs}</h2>
+          <ul class="text-xs space-y-0.5 ${isAr ? 'pr-4' : 'pl-4'} list-disc">
+            ${d.certifications.map(c => `<li>${escapeHtml(c)}</li>`).join('')}
+          </ul>
+        </section>
+      ` : '';
+
+      const langsHtml = (d.languages && d.languages.length) ? `
+        <section>
+          <h2 class="${secHeadingClass}">${labels.langs}</h2>
+          <p class="text-xs">${d.languages.map(escapeHtml).join('  •  ')}</p>
+        </section>
+      ` : '';
+
+      if (!d.name && !d.summary && (!d.experience || !d.experience.length)) {
+        preview.innerHTML = `
+          ${headerHtml}
+          <div class="text-center py-24 text-xs cv-muted">
+            مفيش بيانات لسه — ابدأ من تبويب <strong>"1. محادثة الواتساب"</strong> أو اضغط <strong>"جرّب بمثال جاهز"</strong> فوق.
+          </div>
+        `;
+        return;
+      }
+
+      preview.innerHTML = headerHtml + summaryHtml + expHtml + eduHtml + skillsHtml + certsHtml + langsHtml;
+    }
+
+    // --- ATS CHECKER ---
+    const STOP_WORDS = new Set(['and','the','for','with','that','this','from','your','will','have','are','you','our','all','not','but','into','more','over','plus','able','strong','work','experience','years','year','role','team','looking','manager','senior','good','must','skills','using','across','about']);
+
+    function extractKeywords(text) {
+      const tokens = (text || '')
+        .toLowerCase()
+        .replace(/[^a-z0-9\u0600-\u06ff+#/.\- ]/g, ' ')
+        .split(/\s+/)
+        .map(t => t.replace(/^[^a-z0-9\u0600-\u06ff]+|[^a-z0-9\u0600-\u06ff+#]+$/g, ''))
+        .filter(t => t.length >= 2 && !STOP_WORDS.has(t) && !/^\d+$/.test(t));
+
+      const freq = {};
+      tokens.forEach(t => { freq[t] = (freq[t] || 0) + 1; });
+      return Object.entries(freq)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 22)
+        .map(([w]) => w);
+    }
+
+    function renderATS() {
+      const d = state.data;
+      const allBullets = (d.experience || []).flatMap(e => e.bullets || []);
+      const cvText = [
+        d.name, d.title, d.email, d.phone, d.location, d.linkedin,
+        d.summary,
+        ...(d.experience || []).map(e => `${e.role} ${e.company} ${(e.bullets || []).join(' ')}`),
+        ...(d.education || []).map(e => `${e.degree} ${e.school}`),
+        ...(d.skills || []),
+        ...(d.certifications || []),
+        ...(d.languages || [])
+      ].join(' ').toLowerCase();
+
+      const hasNumbers = allBullets.some(b => /\d+[%+kKmMxX$]?/.test(b));
+      const hasEmail = Boolean(d.email && d.email.includes('@'));
+      const hasPhone = Boolean(d.phone && d.phone.replace(/\D/g, '').length >= 8);
+      const hasSummary = Boolean(d.summary && d.summary.trim().length >= 50);
+      const hasExp = Boolean(d.experience && d.experience.length >= 1 && allBullets.length >= 2);
+      const hasEdu = Boolean(d.education && d.education.length >= 1);
+      const hasSkills = Boolean(d.skills && d.skills.length >= 5);
+      const isAtsLayout = state.template === 'ats';
+
+      const checks = [
+        { label: 'بيانات التواصل (إيميل + تليفون)', ok: hasEmail && hasPhone, pts: 15 },
+        { label: 'ملخص مهني واضح (50+ حرف)', ok: hasSummary, pts: 15 },
+        { label: 'خبرات عملية مع نقاط إنجازات', ok: hasExp, pts: 20 },
+        { label: 'أرقام وإنجازات قابلة للقياس (KPIs)', ok: hasNumbers, pts: 15 },
+        { label: 'قسم التعليم مكتمل', ok: hasEdu, pts: 10 },
+        { label: '5 مهارات أو أكتر', ok: hasSkills, pts: 15 },
+        { label: 'قالب ATS عمود واحد', ok: isAtsLayout, pts: 10 }
+      ];
+
+      const score = checks.reduce((sum, c) => sum + (c.ok ? c.pts : 0), 0);
+
+      document.getElementById('mini-ats-score').textContent = `${score}/100`;
+      document.getElementById('ats-score-num').textContent = String(score);
+      const bar = document.getElementById('ats-score-bar');
+      bar.style.width = `${score}%`;
+      bar.style.background = score >= 80 ? 'var(--success)' : score >= 55 ? 'var(--warning)' : 'var(--error)';
+
+      document.getElementById('ats-score-label').textContent =
+        score >= 85 ? 'ممتاز وجاهز للتقديم على أنظمة الـ ATS'
+        : score >= 60 ? 'كويس، بس كمّل النقاط الناقصة لنتيجة أقوى'
+        : 'محتاج تزويد البيانات والإنجازات قبل التسليم';
+
+      document.getElementById('ats-checks-list').innerHTML = checks.map(c => `
+        <div class="flex items-center justify-between gap-2 p-2.5 rounded-lg border border-[var(--border)] bg-[var(--background)]">
+          <span>${c.ok ? '✅' : '⚠️'} ${c.label}</span>
+          <span class="font-mono text-[var(--muted-foreground)]">${c.ok ? c.pts : 0}/${c.pts}</span>
+        </div>
+      `).join('');
+
+      // Keyword matching
+      const jdKeywords = extractKeywords(state.jd);
+      const matched = [];
+      const missing = [];
+      jdKeywords.forEach(k => {
+        if (cvText.includes(k)) matched.push(k);
+        else missing.push(k);
+      });
+
+      const pctEl = document.getElementById('jd-match-pct');
+      if (jdKeywords.length === 0) {
+        pctEl.textContent = 'بدون إعلان وظيفة';
+        document.getElementById('kw-matched').innerHTML = '<span class="text-[var(--muted-foreground)]">الصق إعلان الوظيفة في التبويب الأول للمقارنة.</span>';
+        document.getElementById('kw-missing').innerHTML = '<span class="text-[var(--muted-foreground)]">—</span>';
+      } else {
+        const pct = Math.round((matched.length / jdKeywords.length) * 100);
+        pctEl.textContent = `تطابق ${pct}% (${matched.length}/${jdKeywords.length})`;
+        document.getElementById('kw-matched').innerHTML = matched.length
+          ? matched.map(k => `<span class="px-2 py-0.5 rounded-full border text-xs" style="border-color: var(--success); color: var(--success);">${escapeHtml(k)}</span>`).join('')
+          : '<span class="text-[var(--muted-foreground)]">لا توجد كلمات مطابقة بعد</span>';
+        document.getElementById('kw-missing').innerHTML = missing.length
+          ? missing.map(k => `<span class="px-2 py-0.5 rounded-full border text-xs" style="border-color: var(--warning); color: var(--warning);">${escapeHtml(k)}</span>`).join('')
+          : '<span class="text-[var(--muted-foreground)]">ممتاز! كل الكلمات الأساسية موجودة.</span>';
+      }
+    }
+
+    // --- EVENT WIRING ---
+    document.getElementById('raw-input').addEventListener('input', e => {
+      state.raw = e.target.value;
+      saveState();
+    });
+    document.getElementById('jd-input').addEventListener('input', e => {
+      state.jd = e.target.value;
+      saveState();
+      renderATS();
+    });
+
+    document.getElementById('btn-clear-raw').addEventListener('click', () => {
+      state.raw = '';
+      document.getElementById('raw-input').value = '';
+      saveState();
+    });
+
+    document.getElementById('btn-parse-raw').addEventListener('click', () => {
+      const parsed = parseRawText(document.getElementById('raw-input').value);
+      if (!parsed) {
+        showToast('الصق محادثة الواتساب أو الـ CV الأول');
+        return;
+      }
+      state.data = parsed;
+      saveState();
+      syncFormFromState();
+      switchTab('builder');
+      showToast('تم استخراج البيانات وفتح المحرر!');
+    });
+
+    document.getElementById('btn-copy-prompt').addEventListener('click', async () => {
+      const prompt = buildAIPrompt();
+      try {
+        await navigator.clipboard.writeText(prompt);
+        showToast('تم نسخ برومبت الـ AI — الصقه في ChatGPT أو Claude أو Gemini');
+      } catch (e) {
+        showToast('تعذّر النسخ التلقائي — جرّب النسخ يدويًا');
+      }
+    });
+
+    document.getElementById('btn-copy-wa').addEventListener('click', async () => {
+      const txt = document.getElementById('wa-template').textContent;
+      try {
+        await navigator.clipboard.writeText(txt);
+        showToast('تم نسخ رسالة الواتساب!');
+      } catch (e) {
+        showToast('تعذّر النسخ التلقائي');
+      }
+    });
+
+    document.getElementById('btn-apply-ai-json').addEventListener('click', () => {
+      let rawJson = document.getElementById('ai-json-input').value.trim();
+      if (!rawJson) {
+        showToast('الصق رد الـ AI بصيغة JSON الأول');
+        return;
+      }
+      // Strip optional markdown code fences
+      rawJson = rawJson.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/i, '').trim();
+      try {
+        const parsed = JSON.parse(rawJson);
+        state.data = {
+          name: parsed.name || '',
+          title: parsed.title || '',
+          email: parsed.email || '',
+          phone: parsed.phone || '',
+          location: parsed.location || '',
+          linkedin: parsed.linkedin || '',
+          summary: parsed.summary || '',
+          experience: Array.isArray(parsed.experience) ? parsed.experience : [],
+          education: Array.isArray(parsed.education) ? parsed.education : [],
+          skills: Array.isArray(parsed.skills) ? parsed.skills : [],
+          certifications: Array.isArray(parsed.certifications) ? parsed.certifications : [],
+          languages: Array.isArray(parsed.languages) ? parsed.languages : []
+        };
+        state.template = document.getElementById('prompt-style').value;
+        state.lang = document.getElementById('prompt-lang').value;
+        saveState();
+        syncFormFromState();
+        switchTab('builder');
+        showToast('تم تعبئة الـ CV بنجاح من رد الـ AI!');
+      } catch (err) {
+        showToast('صيغة JSON غير صحيحة — تأكد إنك نسخت الرد كامل');
+      }
+    });
+
+    ['name','title','email','phone','location','linkedin','summary'].forEach(field => {
+      document.getElementById('f-' + field).addEventListener('input', e => {
+        state.data[field] = e.target.value;
+        saveState();
+        renderPreview();
+        renderATS();
+      });
+    });
+
+    document.getElementById('f-skills').addEventListener('input', e => {
+      state.data.skills = e.target.value.split(/[,،]/).map(s => s.trim()).filter(Boolean);
+      saveState();
+      renderPreview();
+      renderATS();
+    });
+    document.getElementById('f-certs').addEventListener('input', e => {
+      state.data.certifications = e.target.value.split('\n').map(s => s.trim()).filter(Boolean);
+      saveState();
+      renderPreview();
+      renderATS();
+    });
+    document.getElementById('f-langs').addEventListener('input', e => {
+      state.data.languages = e.target.value.split('\n').map(s => s.trim()).filter(Boolean);
+      saveState();
+      renderPreview();
+      renderATS();
+    });
+
+    document.getElementById('btn-add-exp').addEventListener('click', () => {
+      state.data.experience.push({ role: '', company: '', dates: '', bullets: [''] });
+      saveState();
+      renderExpEditor();
+      renderPreview();
+    });
+
+    document.getElementById('btn-add-edu').addEventListener('click', () => {
+      state.data.education.push({ degree: '', school: '', dates: '' });
+      saveState();
+      renderEduEditor();
+      renderPreview();
+    });
+
+    document.querySelectorAll('.tpl-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.template = btn.dataset.template;
+        saveState();
+        updateToolbarButtons();
+        renderPreview();
+        renderATS();
+      });
+    });
+
+    document.querySelectorAll('.lang-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.lang = btn.dataset.lang;
+        saveState();
+        updateToolbarButtons();
+        renderPreview();
+      });
+    });
+
+    document.getElementById('btn-load-demo').addEventListener('click', () => {
+      state = JSON.parse(JSON.stringify(DEMO_CLIENT));
+      saveState();
+      syncFormFromState();
+      switchTab('builder');
+      showToast('تم تحميل مثال عميل جاهز — جرّب تغيّر القالب أو تفحص الـ ATS!');
+    });
+
+    document.getElementById('btn-print-pdf').addEventListener('click', () => {
+      switchTab('builder');
+      setTimeout(() => window.print(), 100);
+    });
+
+    document.getElementById('btn-export-json').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      const safeName = (state.data.name || 'client-cv').replace(/[^a-zA-Z0-9\u0600-\u06ff\-_]+/g, '_');
+      a.download = `${safeName}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('تم حفظ ملف العميل JSON!');
+    });
+
+    document.getElementById('btn-import-json-trigger').addEventListener('click', () => {
+      document.getElementById('input-import-json').click();
+    });
+
+    document.getElementById('input-import-json').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed.data) state = parsed;
+          else state.data = parsed;
+          saveState();
+          syncFormFromState();
+          switchTab('builder');
+          showToast('تم فتح ملف العميل بنجاح!');
+        } catch (err) {
+          showToast('الملف مش بصيغة JSON صحيحة');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    // Init
+    syncFormFromState();
+    switchTab('intake');
+  </script>
+</body>
+</html>
